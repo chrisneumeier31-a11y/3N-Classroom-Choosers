@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3N Mystery Role Model</title><style>
+:root{--ink:#1f2937;--muted:#6b7280;--bg:#f5f7fb;--card:#fff;--primary:#4f46e5;--soft:#eef2ff;--line:#e5e7eb;--danger:#991b1b;--dangerbg:#fee2e2;--success:#166534;--successbg:#dcfce7}
+*{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1000px;margin:0 auto;padding:24px} h1{text-align:center;margin:0 0 6px}.sub{text-align:center;color:var(--muted);margin-bottom:22px}
+.card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.08);margin-bottom:20px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center} button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:var(--primary);color:#fff}.secondary{background:var(--line);color:#111827}.danger{background:var(--dangerbg);color:var(--danger)}.success{background:var(--successbg);color:var(--success)}
+.student-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.student{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f9fafb;border-radius:10px}.student input{transform:scale(1.15)}
+.meta,.notice{text-align:center;color:var(--muted);font-size:14px;margin-top:14px}.hidden{display:none!important}
+.settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.settings-panel{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.add-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.add-row input{flex:1;min-width:210px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0}.roster-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f9fafb;border-radius:10px;padding:8px 10px}.roster-row button{padding:6px 9px;font-size:12px}
+.small{font-size:13px;color:var(--muted);line-height:1.4}.statuspill{display:inline-block;padding:4px 9px;border-radius:999px;background:#eef2ff;margin:3px;font-size:13px}
+
+.secretbox{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:3px dashed #c7d2fe;border-radius:18px;background:#eef2ff;padding:18px}.secretbox .big{font-size:44px;font-weight:800}.secretbox .hint{color:var(--muted);margin-top:8px}.teacher-peek{margin-top:14px;padding:14px;border-radius:12px;background:#fff7ed;border-left:5px solid #fb923c;text-align:center}.teacher-name{font-size:34px;font-weight:800;margin-top:8px}.poolgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.poolitem{padding:9px 11px;border-radius:10px;background:#f9fafb;display:flex;justify-content:space-between;gap:8px}.earned{opacity:.58;text-decoration:line-through}.roletext{font-size:18px;line-height:1.45;text-align:center;margin:4px auto 18px;max-width:700px}
+</style>
+<style>
+#teacherLockOverlay{position:fixed;inset:0;background:rgba(0,0,0,.48);display:none;align-items:center;justify-content:center;z-index:9999}
+#teacherLockBox{background:#fff;border-radius:18px;padding:24px;max-width:360px;width:calc(100% - 40px);box-shadow:0 12px 40px rgba(0,0,0,.28);text-align:center}
+#teacherPassword{width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:2px solid #cbd5e1;border-radius:10px;margin:12px 0}
+#teacherPasswordError{min-height:22px;color:#b91c1c;font-weight:700}
+</style>
+
+</head><body><div class="wrap"><h1>3N Mystery Role Model</h1>
+<div class="card"><div class="roletext"><strong>Goal:</strong> Did our Mystery Role Model show they were a responsible Grade 3 role model today?</div><div class="secretbox"><div id="publicMessage" class="big">Ready for today's mystery!</div></div><div class="controls" style="margin-top:16px"><button class="primary" onclick="chooseSecret()">🎲 Choose Mystery Student</button></div></div>
+<div class="card">
+  <div class="settings-head"><div><h2 style="margin:0">Teacher Area</h2><div class="small">Open only when students cannot see your Chromebook screen.</div></div><button class="secondary" onclick="requestTeacherAccess()">🔒 Open Teacher Area</button></div>
+  <div id="settingsPanel" class="settings-panel hidden">
+<div class="teacher-peek" style="margin-top:14px">
+<strong>Substitute Teacher Copy</strong>
+<div class="small">This copy uses its own saved history so it will not change Ms. Neumeier's regular chooser history.</div>
+</div>
+<div class="teacher-peek" style="margin-top:18px"><strong>Backup / Restore Class Data</strong>
+<div class="small" style="margin:6px 0 10px">Backup saves this chooser's current roster and history so you can restore it on another computer.</div>
+<div class="controls"><button class="secondary" onclick="backupChooserData()">💾 Backup Class Data</button>
+<label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;padding:10px 14px;border-radius:10px">📂 Restore Class Data<input type="file" accept=".json,application/json" style="display:none" onchange="restoreChooserData(this.files[0]);this.value=''"></label></div></div><div class="controls" style="justify-content:flex-end;margin-bottom:12px"><button class="secondary" onclick="lockTeacherArea()">🔒 Lock Teacher Area</button></div>
+    <div class="teacher-peek"><strong>Today's Mystery Role Model:</strong><div id="secretName" class="teacher-name">—</div><div class="small">You can check this name any time. Opening or closing the Teacher Area does not change the selected student.</div></div>
+    <h3 style="margin:18px 0 10px">End of Day</h3><div class="controls"><button class="success" onclick="earnedReward()">⭐ Earned the Reward</button><button class="secondary" onclick="tryAgain()">🔄 Try Again Another Day</button><button class="danger" onclick="resetEveryone()">Start New Round</button></div><div id="secretStatus" class="notice">Choose today's Mystery Role Model first.</div>
+    <h3 style="margin:20px 0 6px">Draw Status</h3><div class="small">Students who earn the reward stay out of the draw until you start a new round. Students who do not earn it remain eligible.</div><div id="pool" class="poolgrid" style="margin-top:12px"></div>
+    <h3 style="margin:20px 0 8px">Class List</h3>
+    <div class="add-row" style="margin-top:14px"><input id="newStudent" placeholder="Type a student's name"><button class="primary" onclick="addStudent()">Add Student</button><button class="danger" onclick="resetClassList()">Reset Original Class List</button></div>
+    <div id="rosterCount" class="small"></div><div id="roster" class="roster"></div>
+    <div class="small"><strong>Tip:</strong> Settings are stored only in this browser. If you open the file on a different device/browser, it begins with the original class list.</div>
+  </div>
+</div></div>
+<script>const STORAGE_KEY='3N-mystery-role-model-sub-v1';
+const DEFAULT_STUDENTS = ["Cooper", "Cheyenne", "Jackson", "Kendra", "Mikayla", "Finley", "Cora", "Oscar", "Adaline", "Grace", "Carl", "Ella", "Tyler", "Georgia", "Mila", "Myles", "Wyatt", "Jazzy", "River", "Lucas", "Bow", "Kylan", "Brooks", "Ryder", "Jaxton"];
+let students = loadStudents();
+function loadStudents(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY+':students'));return Array.isArray(s)&&s.length?s:DEFAULT_STUDENTS.slice()}catch(e){return DEFAULT_STUDENTS.slice()}}
+function saveStudents(){localStorage.setItem(STORAGE_KEY+':students',JSON.stringify(students));}
+function addStudent(){const input=document.getElementById('newStudent');const name=input.value.trim();if(!name)return;if(students.some(s=>s.toLowerCase()===name.toLowerCase())){alert(name+' is already in the class list.');return;}students.push(name);students.sort((a,b)=>a.localeCompare(b));saveStudents();input.value='';onRosterChanged();}
+function removeStudent(name){if(!confirm('Remove '+name+' from this chooser?'))return;students=students.filter(s=>s!==name);saveStudents();onRosterChanged();}
+function resetClassList(){if(!confirm('Reset the class list to the original 25 students?'))return;students=DEFAULT_STUDENTS.slice();saveStudents();onRosterChanged();}
+function renderRoster(){const box=document.getElementById('roster');box.innerHTML='';students.forEach(name=>{const row=document.createElement('div');row.className='roster-row';const sp=document.createElement('span');sp.textContent=name;const b=document.createElement('button');b.className='danger';b.textContent='Remove';b.onclick=()=>removeStudent(name);row.append(sp,b);box.appendChild(row)});document.getElementById('rosterCount').textContent=students.length+' students';}
+function toggleSettings(){document.getElementById('settingsPanel').classList.toggle('hidden');renderRoster();}
+document.addEventListener('DOMContentLoaded',()=>{const ni=document.getElementById('newStudent');if(ni)ni.addEventListener('keydown',e=>{if(e.key==='Enter')addStudent()})});
+
+let earned=loadEarned(),current=localStorage.getItem(STORAGE_KEY+':current')||'';
+function loadEarned(){try{const a=JSON.parse(localStorage.getItem(STORAGE_KEY+':earned')||'[]');return new Set(Array.isArray(a)?a:[])}catch(e){return new Set()}}function saveSecretState(){localStorage.setItem(STORAGE_KEY+':earned',JSON.stringify([...earned]));if(current)localStorage.setItem(STORAGE_KEY+':current',current);else localStorage.removeItem(STORAGE_KEY+':current')}
+function eligible(){return students.filter(n=>!earned.has(n))}
+function chooseSecret(){const pool=eligible();if(!pool.length){document.getElementById('publicMessage').textContent='Everyone has earned it!';document.getElementById('secretStatus').textContent='Reset everyone when you are ready to begin a new round.';current='';saveSecretState();document.getElementById('secretName').textContent='—';return}let n=0;const msg=document.getElementById('publicMessage');msg.textContent='Choosing…';const timer=setInterval(()=>{n++;msg.textContent=['Shuffling names…','Who will it be?','Mystery selected!'][Math.min(2,Math.floor(n/4))];if(n>=10){clearInterval(timer);current=pool[Math.floor(Math.random()*pool.length)];saveSecretState();msg.textContent='✅ Mystery Student Selected';document.getElementById('secretName').textContent=current;document.getElementById('secretStatus').textContent='A student has been selected. Decide at the end of the day whether they earned the reward.'}},90)}
+function earnedReward(){if(!current){alert('Choose a Mystery Student first.');return}earned.add(current);const n=current;current='';saveSecretState();document.getElementById('secretName').textContent='—';document.getElementById('publicMessage').textContent='⭐ Mystery Role Model Success!';document.getElementById('secretStatus').textContent=n+' earned the reward and is now out of the draw until everyone is reset.';renderPool()}
+function tryAgain(){if(!current){alert('Choose a Mystery Student first.');return}const n=current;current='';saveSecretState();document.getElementById('secretName').textContent='—';document.getElementById('publicMessage').textContent='Ready for the next mystery!';document.getElementById('secretStatus').textContent=n+' stays in the draw and may be selected another day.';renderPool()}
+function resetEveryone(){if(!confirm('Start a new Mystery Role Model round? Everyone will return to the draw, but your class list will stay the same.'))return;earned.clear();current='';saveSecretState();document.getElementById('secretName').textContent='—';document.getElementById('publicMessage').textContent='Everyone is back in the draw!';document.getElementById('secretStatus').textContent='A new round is ready.';renderPool()}
+function renderPool(){const box=document.getElementById('pool');box.innerHTML='';students.forEach(n=>{const d=document.createElement('div');d.className='poolitem '+(earned.has(n)?'earned':'');const a=document.createElement('span');a.textContent=n;const b=document.createElement('span');b.textContent=earned.has(n)?'Earned ✓':'Eligible';d.append(a,b);box.appendChild(d)})}
+function onRosterChanged(){earned=new Set([...earned].filter(n=>students.includes(n)));if(current&&!students.includes(current))current='';saveSecretState();renderRoster();renderPool();document.getElementById('secretName').textContent=current||'—'}
+renderPool();if(current)document.getElementById('secretName').textContent=current;</script>
+<div id="teacherLockOverlay" aria-hidden="true">
+  <div id="teacherLockBox" role="dialog" aria-modal="true" aria-labelledby="teacherLockTitle">
+    <h2 id="teacherLockTitle" style="margin-top:0">Teacher Area</h2>
+    <div class="small">Enter your teacher password.</div>
+    <input id="teacherPassword" type="password" autocomplete="off" aria-label="Teacher password">
+    <div id="teacherPasswordError"></div>
+    <div class="controls">
+      <button class="primary" onclick="unlockTeacherArea()">Unlock</button>
+      <button class="secondary" onclick="closeTeacherPassword()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  const PASS_KEY = "3N_mystery_teacher_password_sub";
+  const DEFAULT_PASS = "teacher3N";
+  window.requestTeacherAccess = function(){
+    const panel=document.getElementById("settingsPanel");
+    if(panel && !panel.classList.contains("hidden")){ lockTeacherArea(); return; }
+    document.getElementById("teacherPassword").value="";
+    document.getElementById("teacherPasswordError").textContent="";
+    const o=document.getElementById("teacherLockOverlay");
+    o.style.display="flex"; o.setAttribute("aria-hidden","false");
+    setTimeout(()=>document.getElementById("teacherPassword").focus(),50);
+  };
+  window.closeTeacherPassword=function(){
+    const o=document.getElementById("teacherLockOverlay");
+    o.style.display="none"; o.setAttribute("aria-hidden","true");
+    document.getElementById("teacherPassword").value="";
+    document.getElementById("teacherPasswordError").textContent="";
+  };
+  window.unlockTeacherArea=function(){
+    const saved=localStorage.getItem(PASS_KEY)||DEFAULT_PASS;
+    const entered=document.getElementById("teacherPassword").value;
+    if(entered===saved){
+      closeTeacherPassword();
+      const panel=document.getElementById("settingsPanel");
+      panel.classList.remove("hidden");
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
+    }else{
+      document.getElementById("teacherPasswordError").textContent="Incorrect password.";
+      document.getElementById("teacherPassword").select();
+    }
+  };
+  window.lockTeacherArea=function(){
+    const panel=document.getElementById("settingsPanel");
+    if(panel) panel.classList.add("hidden");
+  };
+  document.addEventListener("keydown",function(e){
+    const o=document.getElementById("teacherLockOverlay");
+    if(o && o.style.display==="flex"){
+      if(e.key==="Enter") unlockTeacherArea();
+      if(e.key==="Escape") closeTeacherPassword();
+    }
+  });
+})();
+</script>
+
+<script>(function(){
+const LKEYS=["3N-mystery-role-model-sub-v1:students", "3N-mystery-role-model-sub-v1:earned", "3N-mystery-role-model-sub-v1:current", "3N_mystery_teacher_password_sub"], SKEYS=[], LABEL="3N Mystery Role Model";
+window.backupChooserData=function(){
+ const local={}, session={}; LKEYS.forEach(k=>{let v=localStorage.getItem(k);if(v!==null)local[k]=v}); SKEYS.forEach(k=>{let v=sessionStorage.getItem(k);if(v!==null)session[k]=v});
+ const p={format:"3N-classroom-chooser-backup-v1",chooser:LABEL,savedAt:new Date().toISOString(),local,session};
+ const b=new Blob([JSON.stringify(p,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=LABEL.replace(/[^a-z0-9]+/gi,"_")+"_Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.restoreChooserData=function(f){if(!f)return;let r=new FileReader();r.onload=function(){try{let p=JSON.parse(r.result);if(p.format!=="3N-classroom-chooser-backup-v1")throw 0;if(p.chooser!==LABEL&&!confirm("This backup was made for "+p.chooser+". Continue?"))return;if(!confirm("Restore this backup? It will replace this chooser's saved roster and history on this computer."))return;
+LKEYS.forEach(k=>localStorage.removeItem(k));SKEYS.forEach(k=>sessionStorage.removeItem(k));Object.entries(p.local||{}).forEach(([k,v])=>{if(LKEYS.includes(k))localStorage.setItem(k,v)});Object.entries(p.session||{}).forEach(([k,v])=>{if(SKEYS.includes(k))sessionStorage.setItem(k,v)});alert("Backup restored. The chooser will reload now.");location.reload();}catch(e){alert("That is not a valid backup file for this chooser.")}};r.readAsText(f);};
+})();</script></body></html>

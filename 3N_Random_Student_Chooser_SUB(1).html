@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3N Random Student Chooser</title><style>
+:root{--ink:#1f2937;--muted:#6b7280;--bg:#f5f7fb;--card:#fff;--primary:#4f46e5;--soft:#eef2ff;--line:#e5e7eb;--danger:#991b1b;--dangerbg:#fee2e2;--success:#166534;--successbg:#dcfce7}
+*{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1000px;margin:0 auto;padding:24px} h1{text-align:center;margin:0 0 6px}.sub{text-align:center;color:var(--muted);margin-bottom:22px}
+.card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.08);margin-bottom:20px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center} button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:var(--primary);color:#fff}.secondary{background:var(--line);color:#111827}.danger{background:var(--dangerbg);color:var(--danger)}.success{background:var(--successbg);color:var(--success)}
+.student-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.student{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f9fafb;border-radius:10px}.student input{transform:scale(1.15)}
+.meta,.notice{text-align:center;color:var(--muted);font-size:14px;margin-top:14px}.hidden{display:none!important}
+.settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.settings-panel{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.add-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.add-row input{flex:1;min-width:210px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0}.roster-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f9fafb;border-radius:10px;padding:8px 10px}.roster-row button{padding:6px 9px;font-size:12px}
+.small{font-size:13px;color:var(--muted);line-height:1.4}.statuspill{display:inline-block;padding:4px 9px;border-radius:999px;background:#eef2ff;margin:3px;font-size:13px}
+
+.chosen{min-height:120px;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700;text-align:center;border:3px dashed #c7d2fe;border-radius:16px;margin-bottom:18px;background:#eef2ff}.history{font-size:15px;line-height:1.5}
+</style></head><body><div class="wrap"><h1>3N Random Student Chooser</h1>
+<div class="card"><div id="chosen" class="chosen">Ready!</div><div class="controls"><button class="primary" onclick="chooseStudent()">Choose a Student</button><button class="secondary" onclick="startNewRound()">Start New Round / Clear History</button><button class="secondary" onclick="markAllPresent()">Mark All Present</button></div><div id="meta" class="meta"></div></div>
+<div class="card"><h2>Attendance for Today</h2><p>Uncheck any student who is absent. They will not be selected.</p><div id="studentGrid" class="student-grid"></div></div>
+<div class="card"><h2>This Round</h2><div id="history" class="history">No students chosen yet.</div></div>
+<div class="card">
+  <div class="settings-head"><div><h2 style="margin:0">Teacher Settings</h2><div class="small">Add or remove students. Changes save automatically on this Chromebook/browser.</div></div><button class="secondary" onclick="toggleSettings()">Open / Close Settings</button></div>
+  <div id="settingsPanel" class="settings-panel hidden">
+<div class="teacher-peek" style="margin-top:14px">
+<strong>Substitute Teacher Copy</strong>
+<div class="small">This copy uses its own saved history so it will not change Ms. Neumeier's regular chooser history.</div>
+</div>
+<div class="teacher-peek" style="margin-top:18px"><strong>Backup / Restore Class Data</strong>
+<div class="small" style="margin:6px 0 10px">Backup saves this chooser's current roster and history so you can restore it on another computer.</div>
+<div class="controls"><button class="secondary" onclick="backupChooserData()">💾 Backup Class Data</button>
+<label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;padding:10px 14px;border-radius:10px">📂 Restore Class Data<input type="file" accept=".json,application/json" style="display:none" onchange="restoreChooserData(this.files[0]);this.value=''"></label></div></div>
+    <div class="add-row"><input id="newStudent" placeholder="Type a student's name"><button class="primary" onclick="addStudent()">Add Student</button><button class="danger" onclick="resetClassList()">Reset Original Class List</button></div>
+    <div id="rosterCount" class="small"></div><div id="roster" class="roster"></div>
+    <div class="small"><strong>Tip:</strong> Settings are stored only in this browser. If you open the file on a different device/browser, it begins with the original class list.</div>
+  </div>
+</div></div>
+<script>const STORAGE_KEY='3N-random-student-chooser-sub-v1';
+const DEFAULT_STUDENTS = ["Cooper", "Cheyenne", "Jackson", "Kendra", "Mikayla", "Finley", "Cora", "Oscar", "Adaline", "Grace", "Carl", "Ella", "Tyler", "Georgia", "Mila", "Myles", "Wyatt", "Jazzy", "River", "Lucas", "Bow", "Kylan", "Brooks", "Ryder", "Jaxton"];
+let students = loadStudents();
+function loadStudents(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY+':students'));return Array.isArray(s)&&s.length?s:DEFAULT_STUDENTS.slice()}catch(e){return DEFAULT_STUDENTS.slice()}}
+function saveStudents(){localStorage.setItem(STORAGE_KEY+':students',JSON.stringify(students));}
+function addStudent(){const input=document.getElementById('newStudent');const name=input.value.trim();if(!name)return;if(students.some(s=>s.toLowerCase()===name.toLowerCase())){alert(name+' is already in the class list.');return;}students.push(name);students.sort((a,b)=>a.localeCompare(b));saveStudents();input.value='';onRosterChanged();}
+function removeStudent(name){if(!confirm('Remove '+name+' from this chooser?'))return;students=students.filter(s=>s!==name);saveStudents();onRosterChanged();}
+function resetClassList(){if(!confirm('Reset the class list to the original 25 students?'))return;students=DEFAULT_STUDENTS.slice();saveStudents();onRosterChanged();}
+function renderRoster(){const box=document.getElementById('roster');box.innerHTML='';students.forEach(name=>{const row=document.createElement('div');row.className='roster-row';const sp=document.createElement('span');sp.textContent=name;const b=document.createElement('button');b.className='danger';b.textContent='Remove';b.onclick=()=>removeStudent(name);row.append(sp,b);box.appendChild(row)});document.getElementById('rosterCount').textContent=students.length+' students';}
+function toggleSettings(){document.getElementById('settingsPanel').classList.toggle('hidden');renderRoster();}
+document.addEventListener('DOMContentLoaded',()=>{const ni=document.getElementById('newStudent');if(ni)ni.addEventListener('keydown',e=>{if(e.key==='Enter')addStudent()})});
+
+let remaining=[],chosenThisRound=[];
+function getAttendanceMap(){try{return JSON.parse(sessionStorage.getItem(STORAGE_KEY+':attendance')||'{}')}catch(e){return {}}}
+function saveAttendance(){const m={};students.forEach((n,i)=>{const el=document.getElementById('s'+i);if(el)m[n]=el.checked});sessionStorage.setItem(STORAGE_KEY+':attendance',JSON.stringify(m));}
+function buildAttendance(){const grid=document.getElementById('studentGrid'),old=getAttendanceMap();grid.innerHTML='';students.forEach((name,i)=>{const label=document.createElement('label');label.className='student';const checked=old[name]!==false;label.innerHTML=`<input type="checkbox" id="s${i}" ${checked?'checked':''}> <span></span>`;label.querySelector('span').textContent=name;label.querySelector('input').onchange=()=>{saveAttendance();syncRemaining()};grid.appendChild(label)});}
+function presentStudents(){return students.filter((_,i)=>document.getElementById('s'+i)?.checked)}
+function syncRemaining(){const p=new Set(presentStudents());remaining=remaining.filter(n=>p.has(n)&&students.includes(n));chosenThisRound=chosenThisRound.filter(n=>p.has(n)&&students.includes(n));updateMeta();renderHistory()}
+function chooseStudent(){const present=presentStudents();if(!present.length){document.getElementById('chosen').textContent='No students marked present';return}if(!remaining.length){remaining=present.filter(n=>!chosenThisRound.includes(n));if(!remaining.length){chosenThisRound=[];remaining=[...present]}}const idx=Math.floor(Math.random()*remaining.length),name=remaining.splice(idx,1)[0];chosenThisRound.push(name);document.getElementById('chosen').textContent=name;renderHistory();updateMeta()}
+function resetRound(){chosenThisRound=[];remaining=[...presentStudents()];document.getElementById('chosen').textContent='Ready!';renderHistory();updateMeta()}
+function startNewRound(){if(!confirm('Start a new round and clear the chosen-student history? Your class list and attendance will stay the same.'))return;resetRound();}
+function markAllPresent(){students.forEach((_,i)=>{const e=document.getElementById('s'+i);if(e)e.checked=true});saveAttendance();resetRound()}
+function renderHistory(){document.getElementById('history').textContent=chosenThisRound.length?chosenThisRound.join(' • '):'No students chosen yet.'}
+function updateMeta(){document.getElementById('meta').textContent=`${presentStudents().length} present • ${chosenThisRound.length} chosen this round • ${remaining.length} remaining`}
+function onRosterChanged(){buildAttendance();remaining=remaining.filter(n=>students.includes(n));chosenThisRound=chosenThisRound.filter(n=>students.includes(n));renderRoster();resetRound()}
+buildAttendance();resetRound();</script><script>(function(){
+const LKEYS=["3N-random-student-chooser-sub-v1:students"], SKEYS=["3N-random-student-chooser-sub-v1:attendance"], LABEL="3N Random Student Chooser";
+window.backupChooserData=function(){
+ const local={}, session={}; LKEYS.forEach(k=>{let v=localStorage.getItem(k);if(v!==null)local[k]=v}); SKEYS.forEach(k=>{let v=sessionStorage.getItem(k);if(v!==null)session[k]=v});
+ const p={format:"3N-classroom-chooser-backup-v1",chooser:LABEL,savedAt:new Date().toISOString(),local,session};
+ const b=new Blob([JSON.stringify(p,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=LABEL.replace(/[^a-z0-9]+/gi,"_")+"_Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.restoreChooserData=function(f){if(!f)return;let r=new FileReader();r.onload=function(){try{let p=JSON.parse(r.result);if(p.format!=="3N-classroom-chooser-backup-v1")throw 0;if(p.chooser!==LABEL&&!confirm("This backup was made for "+p.chooser+". Continue?"))return;if(!confirm("Restore this backup? It will replace this chooser's saved roster and history on this computer."))return;
+LKEYS.forEach(k=>localStorage.removeItem(k));SKEYS.forEach(k=>sessionStorage.removeItem(k));Object.entries(p.local||{}).forEach(([k,v])=>{if(LKEYS.includes(k))localStorage.setItem(k,v)});Object.entries(p.session||{}).forEach(([k,v])=>{if(SKEYS.includes(k))sessionStorage.setItem(k,v)});alert("Backup restored. The chooser will reload now.");location.reload();}catch(e){alert("That is not a valid backup file for this chooser.")}};r.readAsText(f);};
+})();</script></body></html>
