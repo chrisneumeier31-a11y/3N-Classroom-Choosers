@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3N Successful Seating Generator</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#cfd5df;
+    --accent:#315f8c; --accent2:#eaf1f8; --warn:#8a5a00; --good:#176b3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 22px;background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  h1{margin:0 0 4px;font-size:24px}
+  .sub{color:var(--muted);font-size:14px}
+  main{display:grid;grid-template-columns:minmax(720px,1fr) 330px;gap:18px;padding:18px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .room-wrap{padding:14px}
+  .controls{padding:14px;max-height:calc(100vh - 110px);overflow:auto}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+  .primary{background:var(--accent);color:white}
+  .secondary{background:#e5e7eb;color:#111827}
+  .room{
+    position:relative;height:720px;min-width:700px;background:#fbfcfe;border:2px solid #9ca3af;border-radius:10px;overflow:hidden;
+  }
+  .whiteboard{position:absolute;top:12px;height:34px;background:#eef2f7;border:1px solid #9ca3af;border-radius:4px;text-align:center;padding-top:8px;font-size:12px;font-weight:700}
+  .wb1{left:10%;width:23%}.wb2{left:39%;width:23%}.wb3{right:5%;width:23%}
+  .front-label{position:absolute;top:53px;left:35%;font-size:12px;font-weight:700;color:var(--muted)}
+  .door{position:absolute;top:65px;left:10px;width:78px;height:52px;border:2px solid #7f8c8d;background:white;text-align:center;padding-top:14px;font-size:12px}
+  .laptop{position:absolute;top:66px;right:14px;width:130px;min-height:58px;border:2px solid var(--accent);background:var(--accent2);border-radius:7px;text-align:center;padding:8px;font-size:12px;font-weight:700}
+  .horseshoe{position:absolute;right:16px;bottom:18px;width:165px;height:60px;border:2px solid #7f8c8d;border-radius:32px 32px 8px 8px;background:#fff;text-align:center;padding-top:18px;font-size:12px}
+  .table{position:absolute;border:2px solid #7b8794;border-radius:10px;background:#f0f3f7;padding:6px}
+  .table-title{text-align:center;font-size:11px;font-weight:700;color:#4b5563;margin-bottom:5px}
+  .seats{display:grid;gap:5px}
+  .seat{background:white;border:1px solid #8b95a1;border-radius:6px;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;padding:3px}
+  .standup{position:absolute;width:105px;height:58px;border:2px solid #7b8794;background:#f8fafc;border-radius:8px;padding:5px}
+  .standup .seat{height:32px;min-height:32px}
+  .standup-label{font-size:10px;text-align:center;color:#4b5563;margin-bottom:2px}
+  .status{margin:10px 0 0;padding:10px;border-radius:8px;background:#f3f4f6;font-size:13px}
+  .ok{background:#edf8f1;color:var(--good)}
+  .warn{background:#fff6e5;color:var(--warn)}
+  .section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+  .section:first-child{border-top:0;padding-top:0;margin-top:0}
+  h2{font-size:17px;margin:0 0 8px}
+  h3{font-size:14px;margin:12px 0 7px}
+  label{font-size:13px}
+  .rule{display:flex;gap:8px;align-items:flex-start;margin:7px 0}
+  select,input[type="text"]{width:100%;padding:8px;border:1px solid #c7cdd6;border-radius:7px;background:white}
+  .pairrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin:6px 0}
+  .pairrow button{padding:7px 9px}
+  .small{font-size:12px;color:var(--muted);line-height:1.35}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:var(--muted)}
+  .tag{display:inline-block;background:#eef2f7;border-radius:999px;padding:3px 7px;margin:2px;font-size:11px}
+  @media print{
+    header,.controls,.toolbar,.status,.legend{display:none!important}
+    main{display:block;padding:0}
+    .panel{border:0;box-shadow:none}
+    .room-wrap{padding:0}
+    .room{height:7.2in;width:10.5in;min-width:0;border:1px solid #999}
+  }
+  @media(max-width:1050px){
+    main{grid-template-columns:1fr}
+    .controls{max-height:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>3N Successful Seating Generator</h1>
+  <div class="sub">Creates a new seating arrangement while protecting the classroom constraints you identified.</div>
+</header>
+
+<main>
+  <section class="panel room-wrap">
+    <div class="toolbar">
+      <button class="primary" id="generateBtn">Generate New Seating Plan</button>
+      <button class="secondary" id="againBtn">Try Another</button>
+      <button class="secondary" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+    <div id="status" class="status">Ready. Press <b>Generate New Seating Plan</b>.</div>
+    <div class="legend">
+      <span>Front = whiteboards</span>
+      <span>Top-right = teacher laptop area</span>
+      <span>Horseshoe = reading-group area</span>
+    </div>
+
+    <div class="room" id="room">
+      <div class="whiteboard wb1">WHITEBOARD</div>
+      <div class="whiteboard wb2">WHITEBOARD</div>
+      <div class="whiteboard wb3">WHITEBOARD</div>
+      <div class="front-label">MAIN TEACHING AREA</div>
+      <div class="door">Classroom<br>Door</div>
+      <div class="laptop">Teacher laptop<br>frequent location</div>
+
+      <div class="table" id="A" style="left:25%;top:105px;width:150px;height:88px">
+        <div class="table-title">Table A · 2 · front-left</div><div class="seats" style="grid-template-columns:1fr 1fr"></div>
+      </div>
+      <div class="table" id="B" style="left:61%;top:105px;width:195px;height:88px">
+        <div class="table-title">Table B · 3 · front-right</div><div class="seats" style="grid-template-columns:repeat(3,1fr)"></div>
+      </div>
+
+      <!-- After your requested C/E switch: the 4-person table is now in this upper-left position -->
+      <div class="table" id="E" style="left:11%;top:275px;width:245px;height:92px">
+        <div class="table-title">Table E · 4 · upper-left</div><div class="seats" style="grid-template-columns:repeat(4,1fr)"></div>
+      </div>
+      <div class="table" id="D" style="left:61%;top:285px;width:195px;height:88px">
+        <div class="table-title">Table D · 3 · centre-right</div><div class="seats" style="grid-template-columns:repeat(3,1fr)"></div>
+      </div>
+
+      <!-- 3-person table moved to lower-left -->
+      <div class="table" id="C" style="left:12%;top:485px;width:195px;height:88px">
+        <div class="table-title">Table C · 3 · lower-left</div><div class="seats" style="grid-template-columns:repeat(3,1fr)"></div>
+      </div>
+      <div class="table" id="F" style="right:3%;top:475px;width:245px;height:92px">
+        <div class="table-title">Table F · 4 · lower-right</div><div class="seats" style="grid-template-columns:repeat(4,1fr)"></div>
+      </div>
+      <div class="table" id="G" style="left:57%;top:590px;width:195px;height:88px">
+        <div class="table-title">Table G · 3 · back-centre</div><div class="seats" style="grid-template-columns:repeat(3,1fr)"></div>
+      </div>
+
+      <div class="standup" id="S1" style="left:37%;top:430px"><div class="standup-label">Stand-up 1</div><div class="seat"></div></div>
+      <div class="standup" id="S2" style="left:47%;top:430px"><div class="standup-label">Stand-up 2</div><div class="seat"></div></div>
+      <div class="standup" id="S3" style="left:57%;top:430px"><div class="standup-label">Stand-up 3</div><div class="seat"></div></div>
+
+      <div class="horseshoe">Horseshoe table<br>Reading groups</div>
+    </div>
+  </section>
+
+  <aside class="panel controls">
+    <div class="section">
+      <h2>Built-in success rules</h2>
+      <div class="rule"><input type="checkbox" id="ruleSmall" checked><label for="ruleSmall">Bow, Lucas and Cooper only at tables of 3 or fewer.</label></div>
+      <div class="rule"><input type="checkbox" id="ruleChey" checked><label for="ruleChey">Cheyenne stays near the main teaching area.</label></div>
+      <div class="rule"><input type="checkbox" id="ruleTyler" checked><label for="ruleTyler">Tyler uses a stand-up desk.</label></div>
+      <div class="rule"><input type="checkbox" id="ruleKylanNear" checked><label for="ruleKylanNear">Kylan is kept in a reasonably easy-to-monitor location.</label></div>
+      <div class="rule"><input type="checkbox" id="ruleBowPeer" checked><label for="ruleBowPeer">Bow has at least one calmer / positive peer at his table.</label></div>
+      <div class="rule"><input type="checkbox" id="ruleCooper" checked><label for="ruleCooper">Cooper is not seated at the same table as Bow or Lucas.</label></div>
+    </div>
+
+    <div class="section">
+      <h2>Always keep apart</h2>
+      <div class="small">These are already included because of the seating decisions you made.</div>
+      <div class="tag">Kylan ↔ Oscar</div>
+      <div class="tag">Tyler ↔ Oscar</div>
+      <div class="tag">Cooper ↔ Bow</div>
+      <div class="tag">Cooper ↔ Lucas</div>
+      <div id="customPairs"></div>
+      <button class="secondary" id="addPairBtn" style="margin-top:7px">+ Add keep-apart pair</button>
+    </div>
+
+    <div class="section">
+      <h2>Optional teacher changes</h2>
+      <h3>Pin a student to a location</h3>
+      <select id="pinStudent"><option value="">No student pinned</option></select>
+      <select id="pinLocation" style="margin-top:6px">
+        <option value="">Choose location…</option>
+        <option value="A">Table A</option><option value="B">Table B</option>
+        <option value="C">Table C</option><option value="D">Table D</option>
+        <option value="E">Table E</option><option value="F">Table F</option>
+        <option value="G">Table G</option>
+        <option value="S1">Stand-up 1</option><option value="S2">Stand-up 2</option><option value="S3">Stand-up 3</option>
+      </select>
+      <div class="small" style="margin-top:5px">Useful later if you decide a student needs a specific location for a while.</div>
+    </div>
+
+    <div class="section">
+      <h2>How it decides</h2>
+      <div class="small">
+        Hard rules are enforced first. The generator then scores many possible arrangements and prefers plans that spread stronger independent peers around the room, keep higher-support students from clustering, and preserve access to you at the whiteboards and laptop area.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const students = ["Cooper", "Cheyenne", "Jackson", "Kendra", "Mikayla", "Finley", "Cora", "Oscar", "Adaline", "Grace", "Carl", "Ella", "Tyler", "Georgia", "Mila", "Myles", "Wyatt", "Jazzy", "River", "Lucas", "Bow", "Kylan", "Brooks", "Ryder", "Jaxton"];
+
+const capacities = {A:2,B:3,C:3,D:3,E:4,F:4,G:3,S1:1,S2:1,S3:1};
+const tableIds = ["A","B","C","D","E","F","G"];
+const standups = ["S1","S2","S3"];
+
+// Based on the student snapshot information and the classroom decisions already made.
+const profiles = {
+  Cheyenne:{needsNear:true, support:3},
+  Bow:{support:3, needsCalmPeer:true},
+  Lucas:{support:3},
+  Cooper:{support:2},
+  Tyler:{support:2, movement:true},
+  Kylan:{support:2, preferMonitor:true},
+  Oscar:{support:2},
+  Mila:{support:1},
+  Carl:{support:1},
+  Finley:{support:1},
+  River:{support:1},
+  Jazzy:{support:1},
+  Myles:{support:0},
+  Wyatt:{support:0, calmPeer:true},
+  Mikayla:{support:0, calmPeer:true},
+  Georgia:{support:0, calmPeer:true},
+  Brooks:{support:0, calmPeer:true},
+  Jackson:{support:0, calmPeer:true},
+  Cora:{support:0, calmPeer:true},
+  Grace:{support:0},
+  Ella:{support:0},
+  Adaline:{support:0},
+  Kendra:{support:0},
+  Ryder:{support:0},
+  Jaxton:{support:0}
+};
+
+const nearTeacher = new Set(["A","B","D","E"]);
+const monitorFriendly = new Set(["A","B","C","D","E"]);
+const baseApart = [["Kylan","Oscar"],["Tyler","Oscar"],["Cooper","Bow"],["Cooper","Lucas"]];
+
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+function shuffle(a){
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function sameTable(assign,a,b){
+  return assign[a] && assign[b] && assign[a]===assign[b] && tableIds.includes(assign[a]);
+}
+function customApartPairs(){
+  const rows=[...document.querySelectorAll(".pairrow")];
+  const out=[];
+  rows.forEach(r=>{
+    const sels=r.querySelectorAll("select");
+    if(sels[0].value && sels[1].value && sels[0].value!==sels[1].value) out.push([sels[0].value,sels[1].value]);
+  });
+  return out;
+}
+function allApart(){ return [...baseApart, ...customApartPairs()] }
+
+function valid(assign){
+  // Capacity
+  const counts={};
+  Object.values(assign).forEach(loc=>counts[loc]=(counts[loc]||0)+1);
+  for(const [loc,c] of Object.entries(counts)) if(c>capacities[loc]) return false;
+
+  // Pin
+  const ps=document.getElementById("pinStudent").value;
+  const pl=document.getElementById("pinLocation").value;
+  if(ps && pl && assign[ps]!==pl) return false;
+
+  if(document.getElementById("ruleSmall").checked){
+    for(const s of ["Bow","Lucas","Cooper"]){
+      const loc=assign[s];
+      if(loc && tableIds.includes(loc) && capacities[loc]>3) return false;
+    }
+  }
+  if(document.getElementById("ruleChey").checked && !nearTeacher.has(assign.Cheyenne)) return false;
+  if(document.getElementById("ruleTyler").checked && !standups.includes(assign.Tyler)) return false;
+  if(document.getElementById("ruleKylanNear").checked && !monitorFriendly.has(assign.Kylan)) return false;
+  if(document.getElementById("ruleCooper").checked){
+    if(sameTable(assign,"Cooper","Bow") || sameTable(assign,"Cooper","Lucas")) return false;
+  }
+  for(const [a,b] of allApart()){
+    if(sameTable(assign,a,b)) return false;
+    // Tyler/Oscar: also avoid adjacent stand-up desks
+    if((a==="Tyler"&&b==="Oscar")||(a==="Oscar"&&b==="Tyler")){
+      const pair=new Set([assign[a],assign[b]]);
+      if(pair.has("S1")&&pair.has("S2")) return false;
+      if(pair.has("S2")&&pair.has("S3")) return false;
+    }
+  }
+
+  // Bow needs at least one calm peer if at a table.
+  if(document.getElementById("ruleBowPeer").checked && tableIds.includes(assign.Bow)){
+    const mates=students.filter(s=>s!=="Bow" && assign[s]===assign.Bow);
+    if(!mates.some(s=>profiles[s]?.calmPeer)) return false;
+  }
+  return true;
+}
+
+function score(assign){
+  let score=0;
+
+  // Prefer not to cluster high-support students.
+  for(const t of tableIds){
+    const members=students.filter(s=>assign[s]===t);
+    const high=members.filter(s=>(profiles[s]?.support||0)>=2).length;
+    if(high>1) score -= (high-1)*18;
+  }
+
+  // Reward calm/independent peers at tables containing higher-support students.
+  for(const t of tableIds){
+    const members=students.filter(s=>assign[s]===t);
+    const hasSupport=members.some(s=>(profiles[s]?.support||0)>=2);
+    const calm=members.filter(s=>profiles[s]?.calmPeer).length;
+    if(hasSupport) score += calm*5;
+  }
+
+  // Preferences
+  if(nearTeacher.has(assign.Cheyenne)) score+=15;
+  if(standups.includes(assign.Tyler)) score+=15;
+  if(monitorFriendly.has(assign.Kylan)) score+=8;
+
+  // Avoid putting several socially vulnerable / peer-interaction students together when possible.
+  const peerSensitive = new Set(["Cooper","Oscar","Carl","Grace","Georgia","Ella"]);
+  for(const t of tableIds){
+    const n=students.filter(s=>assign[s]===t && peerSensitive.has(s)).length;
+    if(n>2) score -= (n-2)*8;
+  }
+
+  // Slight preference for rotating students away from identical starting groupings is achieved by randomization.
+  score += Math.random()*3;
+  return score;
+}
+
+function makeCandidate(){
+  const slots=[];
+  Object.entries(capacities).forEach(([loc,n])=>{for(let i=0;i<n;i++)slots.push(loc)});
+  let remainingStudents=shuffle(students);
+  let remainingSlots=shuffle(slots);
+  const assign={};
+
+  // Handle pin first.
+  const ps=document.getElementById("pinStudent").value;
+  const pl=document.getElementById("pinLocation").value;
+  if(ps && pl){
+    assign[ps]=pl;
+    remainingStudents=remainingStudents.filter(s=>s!==ps);
+    const idx=remainingSlots.indexOf(pl);
+    if(idx>=0) remainingSlots.splice(idx,1);
+    else return null;
+  }
+
+  // Tyler to standup if rule active.
+  if(document.getElementById("ruleTyler").checked && !assign.Tyler){
+    const choices=standups.filter(x=>remainingSlots.includes(x));
+    if(!choices.length)return null;
+    const loc=rand(choices);
+    assign.Tyler=loc;
+    remainingStudents=remainingStudents.filter(s=>s!=="Tyler");
+    remainingSlots.splice(remainingSlots.indexOf(loc),1);
+  }
+
+  // Cheyenne near teacher.
+  if(document.getElementById("ruleChey").checked && !assign.Cheyenne){
+    const choices=remainingSlots.filter(x=>nearTeacher.has(x));
+    if(!choices.length)return null;
+    const loc=rand(choices);
+    assign.Cheyenne=loc;
+    remainingStudents=remainingStudents.filter(s=>s!=="Cheyenne");
+    remainingSlots.splice(remainingSlots.indexOf(loc),1);
+  }
+
+  // Small table students.
+  if(document.getElementById("ruleSmall").checked){
+    for(const s of shuffle(["Bow","Lucas","Cooper"])){
+      if(assign[s])continue;
+      const choices=remainingSlots.filter(x=>tableIds.includes(x) && capacities[x]<=3);
+      if(!choices.length)return null;
+      const loc=rand(choices);
+      assign[s]=loc;
+      remainingStudents=remainingStudents.filter(z=>z!==s);
+      remainingSlots.splice(remainingSlots.indexOf(loc),1);
+    }
+  }
+
+  // Random fill.
+  remainingStudents=shuffle(remainingStudents);
+  remainingSlots=shuffle(remainingSlots);
+  for(let i=0;i<remainingStudents.length;i++) assign[remainingStudents[i]]=remainingSlots[i];
+  return assign;
+}
+
+function generate(){
+  let best=null,bestScore=-Infinity,tries=0;
+  for(let i=0;i<30000;i++){
+    const c=makeCandidate();
+    if(!c)continue;
+    if(valid(c)){
+      tries++;
+      const sc=score(c);
+      if(sc>bestScore){best=c;bestScore=sc}
+      if(tries>800 && bestScore>60) break;
+    }
+  }
+  const status=document.getElementById("status");
+  if(!best){
+    status.className="status warn";
+    status.innerHTML="<b>No plan found.</b> The current combination of rules may be too restrictive. Remove a custom keep-apart pair or a pinned location and try again.";
+    return;
+  }
+  render(best);
+  status.className="status ok";
+  status.innerHTML="<b>Successful plan generated.</b> All selected hard constraints are satisfied. You can press <b>Try Another</b> for a different arrangement.";
+}
+
+function render(assign){
+  for(const id of tableIds){
+    const box=document.querySelector("#"+id+" .seats");
+    box.innerHTML="";
+    students.filter(s=>assign[s]===id).forEach(s=>{
+      const d=document.createElement("div");d.className="seat";d.textContent=s;box.appendChild(d);
+    });
+  }
+  for(const id of standups){
+    const seat=document.querySelector("#"+id+" .seat");
+    seat.textContent=students.find(s=>assign[s]===id)||"";
+  }
+  localStorage.setItem("3N_last_seating",JSON.stringify(assign));
+}
+
+function addPairRow(a="",b=""){
+  const row=document.createElement("div"); row.className="pairrow";
+  const s1=document.createElement("select"),s2=document.createElement("select");
+  [s1,s2].forEach(sel=>{
+    sel.innerHTML='<option value="">Choose student…</option>'+students.map(s=>`<option>${s}</option>`).join("");
+  });
+  s1.value=a;s2.value=b;
+  const btn=document.createElement("button");btn.className="secondary";btn.textContent="×";
+  btn.onclick=()=>row.remove();
+  row.append(s1,s2,btn);
+  document.getElementById("customPairs").appendChild(row);
+}
+
+document.getElementById("addPairBtn").onclick=()=>addPairRow();
+document.getElementById("generateBtn").onclick=generate;
+document.getElementById("againBtn").onclick=generate;
+
+const pin=document.getElementById("pinStudent");
+pin.innerHTML += students.map(s=>`<option>${s}</option>`).join("");
+
+const saved=localStorage.getItem("3N_last_seating");
+if(saved){
+  try{render(JSON.parse(saved));document.getElementById("status").innerHTML="Loaded your last generated seating plan. Press <b>Try Another</b> for a new one.";}catch(e){}
+}
+</script>
+</body>
+</html>
